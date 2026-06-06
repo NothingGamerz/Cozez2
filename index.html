@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI Coding Companion</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ideDark: '#0e1726',
+                        idePanel: '#1e293b',
+                        ideBorder: '#334155',
+                        accentBlue: '#3b82f6',
+                        accentGreen: '#10b981'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-ideDark text-slate-100 font-['Inter'] antialiased overflow-hidden select-none">
+
+    <!-- LOCAL AUTHENTICATION MODAL OVERLAY -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 transition-opacity duration-300">
+        <div class="bg-idePanel border border-ideBorder rounded-2xl w-full max-w-md p-6 shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-accentBlue to-accentGreen"></div>
+            
+            <div class="flex flex-col items-center mb-6">
+                <div class="w-14 h-14 bg-accentBlue/10 text-accentBlue rounded-xl flex items-center justify-center mb-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold tracking-tight text-white">AI Coding Companion</h2>
+                <p class="text-xs text-slate-400 mt-1 font-medium">Local Session Authentication</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-ideBorder mb-6">
+                <button id="tabLoginBtn" class="flex-1 pb-3 text-center border-b-2 border-accentBlue font-medium text-sm text-accentBlue cursor-pointer">Log In</button>
+                <button id="tabRegisterBtn" class="flex-1 pb-3 text-center border-b-2 border-transparent font-medium text-sm text-slate-400 hover:text-slate-200 cursor-pointer">Sign Up</button>
+            </div>
+
+            <!-- Login / Signup Form -->
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1" for="authEmail">Email Address</label>
+                    <input type="email" id="authEmail" required class="w-full bg-slate-900 border border-ideBorder rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accentBlue transition text-white" placeholder="you@domain.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1" for="authPassword">Password</label>
+                    <input type="password" id="authPassword" required class="w-full bg-slate-900 border border-ideBorder rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accentBlue transition text-white" placeholder="••••••••">
+                </div>
+                
+                <div id="authErrorMessage" class="text-rose-400 text-xs hidden bg-rose-500/10 border border-rose-500/20 p-3 rounded-lg"></div>
+
+                <button type="submit" id="authSubmitBtn" class="w-full bg-accentBlue hover:bg-blue-600 text-white font-semibold py-3 rounded-xl transition text-sm shadow-lg shadow-accentBlue/20 cursor-pointer min-h-[48px] flex items-center justify-center">
+                    Log In
+                </button>
+            </form>
+        </div>
+    </div>
+<!-- Link to Part 2 -->
+<!-- Main Layout Wrapper (Hidden until authenticated) -->
+<div id="appContainer" class="hidden h-full w-full flex relative overflow-hidden">
+
+    <!-- SIDEBAR (SLIDE-OVER ON MOBILE, FIXED ON DESKTOP) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-idePanel border-r border-ideBorder flex flex-col transform -translate-x-full transition-transform duration-300 ease-in-out md:static md:translate-x-0 h-full">
+        
+        <!-- Sidebar Brand & Info -->
+        <div class="h-14 flex items-center justify-between px-4 border-b border-ideBorder bg-slate-900/40 shrink-0">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-accentGreen/10 text-accentGreen rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25" />
+                    </svg>
+                </div>
+                <span class="font-bold text-sm tracking-wide text-white">Companion Explorer</span>
+            </div>
+            
+            <!-- Mobile Sidebar Collapse Button -->
+            <button id="closeSidebarBtn" class="md:hidden w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white rounded-lg min-h-[44px] min-w-[44px]" aria-label="Close sidebar">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Session Creation / History Controllers -->
+        <div class="p-4 space-y-2 border-b border-ideBorder bg-slate-900/20 shrink-0">
+            <button id="newChatBtn" class="w-full flex items-center justify-center space-x-2 bg-accentBlue hover:bg-blue-600 text-white text-sm font-semibold py-3 px-4 rounded-xl transition shadow-md shadow-accentBlue/10 min-h-[48px]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>New Session</span>
+            </button>
+            
+            <div class="grid grid-cols-2 gap-2">
+                <button id="clearAllBtn" class="flex items-center justify-center space-x-1.5 bg-slate-800 hover:bg-rose-950/30 text-slate-400 hover:text-rose-400 text-xs font-semibold py-2 px-2 border border-ideBorder hover:border-rose-900/40 rounded-xl transition min-h-[40px]">
+                    <span class="truncate">Clear History</span>
+                </button>
+                <button id="openConfigBtn" class="flex items-center justify-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2 px-2 border border-ideBorder rounded-xl transition min-h-[40px]">
+                    <span class="truncate">Settings</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat History List -->
+        <div id="chatHistoryList" class="flex-1 overflow-y-auto p-3 space-y-2 select-none">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Authenticated Profile / Logout Footer -->
+        <div class="p-4 border-t border-ideBorder bg-slate-900/60 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2 overflow-hidden">
+                <div class="w-8 h-8 rounded-full bg-accentBlue/20 text-accentBlue flex items-center justify-center font-bold text-xs shrink-0" id="avatarLetter">U</div>
+                <div class="overflow-hidden">
+                    <p class="text-xs font-semibold text-white truncate" id="userDisplayEmail">user@local.app</p>
+                    <p class="text-[10px] text-accentGreen font-medium">Verified Session</p>
+                </div>
+            </div>
+            <button id="logoutBtn" class="text-slate-400 hover:text-rose-400 p-2 hover:bg-slate-800 rounded-lg transition min-h-[40px] min-w-[40px]" title="Log Out">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- SIDEBAR MOBILE BACKGROUND OVERLAY -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden transition-opacity duration-300"></div>
+<!-- Link to Part 3 -->
+<!-- MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950 relative">
+        
+        <!-- Workspace Header -->
+        <header class="h-14 flex items-center justify-between px-4 border-b border-ideBorder bg-idePanel/60 backdrop-blur-md relative z-10 shrink-0">
+            <div class="flex items-center space-x-3 overflow-hidden">
+                <!-- Mobile Navigation Toggle -->
+                <button id="openSidebarBtn" class="md:hidden w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 min-h-[44px] min-w-[44px]" aria-label="Open navigation">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                </button>
+                <div class="truncate">
+                    <h1 class="font-bold text-xs tracking-wide text-white truncate" id="currentChatTitleDisplay">Coding Assistant Workspace</h1>
+                    <p class="text-[9px] text-slate-400" id="currentChatMeta">Gemini 1.5 Flash Model Integration</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 shrink-0">
+                <span id="connectionBadge" class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-green-500/10 text-green-400 border border-green-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-400 mr-1.5 animate-pulse"></span>Online
+                </span>
+            </div>
+        </header>
+
+        <!-- Dynamic Message Workspace -->
+        <div id="messageFeed" class="flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-thin select-text">
+            <!-- Empty state banner -->
+            <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center max-w-sm mx-auto px-4 py-8">
+                <div class="w-12 h-12 bg-accentBlue/10 text-accentBlue rounded-full flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M9 16.25a3 3 0 00-1.5-2.599M12 3v1.5m0 12.75a3 3 0 003-3V11.25m0 0a3.001 3.001 0 11-6 0M15.75 3v1.5M12 7.5h.008v.008H12V7.5z" />
+                    </svg>
+                </div>
+                <h3 class="text-sm font-bold text-white mb-1.5">Initialize Your Companion</h3>
+                <p class="text-[11px] text-slate-400 leading-relaxed mb-4">Attach a script or submit a prompt to compile, debug, or refactor code.</p>
+                <div class="w-full space-y-2 text-[10px] text-slate-400">
+                    <div class="bg-idePanel p-2.5 rounded-lg border border-ideBorder text-left">💡 Prepend files as prompt context</div>
+                    <div class="bg-idePanel p-2.5 rounded-lg border border-ideBorder text-left">⚡ View exact before vs after line changes</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Context Preview Banner (File Attachments) -->
+        <div id="fileContextPreview" class="hidden px-4 py-2 border-t border-ideBorder bg-idePanel/40 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2 overflow-hidden">
+                <svg class="w-4 h-4 text-accentGreen shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <div class="text-[10px] truncate">
+                    <span class="text-slate-400 font-medium">Context Injected:</span> 
+                    <span class="text-accentGreen font-semibold ml-1 font-mono text-[9px]" id="fileNamePreview">script.js</span>
+                </div>
+            </div>
+            <button id="removeFileBtn" class="text-slate-400 hover:text-rose-400 p-1 rounded transition min-h-[32px] min-w-[32px]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Prompt Toolbar & Input Form -->
+        <div class="p-3 border-t border-ideBorder bg-idePanel/80 shrink-0 select-none pb-safe">
+            <form id="promptForm" class="flex flex-col space-y-1">
+                <div class="flex items-end bg-slate-900 border border-ideBorder rounded-xl relative p-1 focus-within:border-accentBlue transition duration-150">
+                    
+                    <!-- File System Attachment Trigger -->
+                    <button type="button" id="attachFileBtn" class="h-10 w-10 flex items-center justify-center text-slate-400 hover:text-accentBlue rounded-lg transition min-h-[44px] min-w-[44px] cursor-pointer" title="Attach file">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32a1.5 1.5 0 01-2.121-2.121L16.3 5.3" />
+                        </svg>
+                    </button>
+                    <!-- Hidden File Input -->
+                    <input type="file" id="hiddenFileInput" class="hidden" accept=".txt,.js,.py,.html,.css,.json,.ts,.java,.cpp,.c,.h,.sh">
+
+                    <!-- Main Textarea -->
+                    <textarea id="promptInput" rows="1" required class="flex-1 bg-transparent border-0 text-slate-100 text-sm py-2.5 px-2 resize-none focus:outline-none focus:ring-0 max-h-32 font-sans leading-relaxed scrollbar-none" placeholder="Ask anything, style with markdown..."></textarea>
+
+                    <!-- Send Action Button -->
+                    <button type="submit" id="sendPromptBtn" class="h-10 w-10 flex items-center justify-center bg-accentBlue hover:bg-blue-600 text-white rounded-lg transition shadow-md shadow-accentBlue/10 min-h-[44px] min-w-[44px] cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Configuration Settings Modal Overlay -->
+        <div id="configModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 hidden">
+            <div class="bg-idePanel border border-ideBorder rounded-xl w-full max-w-sm p-5 shadow-xl">
+                <h3 class="text-sm font-bold text-white mb-2">API Configuration</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">Active Model Endpoint</label>
+                        <input type="text" readonly value="gemini-1.5-flash" class="w-full bg-slate-900 border border-ideBorder rounded-lg px-3 py-2 text-xs text-slate-300 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1" for="customApiKey">Custom Google Gemini API Key</label>
+                        <input type="password" id="customApiKey" class="w-full bg-slate-900 border border-ideBorder rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-accentBlue" placeholder="Override key (Optional)">
+                        <p class="text-[9px] text-slate-400 mt-1">Leave empty to use pre-built system key.</p>
+                    </div>
+                    <div class="flex space-x-2 pt-2">
+                        <button id="closeConfigBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 px-3 rounded-lg font-medium transition min-h-[40px]">Done</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<!-- Link to Part 4 -->
+<style>
+    /* CRITICAL MOBILE VIEWPORT & WEBVIEW RENDERING FIXES */
+    html, body {
+        height: 100%;
+        height: 100dvh;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        position: fixed; /* Lock browser elastic scroll pull-down on Android WebViews */
+        width: 100%;
+    }
+
+    /* Support safe area spacing on notched mobile screens */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+        -webkit-tap-highlight-color: transparent;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbar styling */
+    .scrollbar-thin::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: #334155;
+        border-radius: 9999px;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Markdown syntax structures */
+    .md-code-container {
+        font-family: 'Fira Code', monospace;
+    }
+    .md-bold { font-weight: 700; color: #ffffff; }
+    .md-italic { font-style: italic; color: #cbd5e1; }
+    .md-list-item { display: list-item; list-style-type: disc; margin-left: 1rem; margin-bottom: 0.25rem; }
+    .md-para { margin-bottom: 0.5rem; line-height: 1.5; font-size: 13px; }
+
+    /* Interactive touch highlights */
+    button, input, textarea, select {
+        touch-action: manipulation;
+    }
+
+    /* Line-by-Line Changes highlights (Context-Aware Time-Travel UI) */
+    .diff-added {
+        background-color: rgba(16, 185, 129, 0.12);
+        border-left: 3px solid #10b981;
+    }
+    .diff-removed {
+        background-color: rgba(244, 63, 94, 0.12);
+        border-left: 3px solid #f43f5e;
+    }
+
+    /* Animation frames */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn {
+        animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+</style>
+<!-- Link to Part 5 -->
+<script>
+(function() {
+    'use strict';
+
+    // LOCAL DATA LAYER SETUP
+    const AUTH_STORE_KEY = 'ai_companion_users';
+    const ACTIVE_USER_SESSION_KEY = 'ai_companion_active_session';
+
+    // Global application session states
+    let activeUser = null;
+    let isRegistering = false;
+
+    // DOM Elements References
+    const authModal = document.getElementById('authModal');
+    const authForm = document.getElementById('authForm');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authErrorMessage = document.getElementById('authErrorMessage');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+    const appContainer = document.getElementById('appContainer');
+    const userDisplayEmail = document.getElementById('userDisplayEmail');
+    const avatarLetter = document.getElementById('avatarLetter');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Tab Switches
+    tabLoginBtn.addEventListener('click', () => toggleAuthTab(false));
+    tabRegisterBtn.addEventListener('click', () => toggleAuthTab(true));
+
+    function toggleAuthTab(registerMode) {
+        isRegistering = registerMode;
+        authErrorMessage.classList.add('hidden');
+        if (registerMode) {
+            tabRegisterBtn.className = "flex-1 pb-3 text-center border-b-2 border-accentBlue font-medium text-sm text-accentBlue cursor-pointer";
+            tabLoginBtn.className = "flex-1 pb-3 text-center border-b-2 border-transparent font-medium text-sm text-slate-400 hover:text-slate-200 cursor-pointer";
+            authSubmitBtn.textContent = "Create Account";
+        } else {
+            tabLoginBtn.className = "flex-1 pb-3 text-center border-b-2 border-accentBlue font-medium text-sm text-accentBlue cursor-pointer";
+            tabRegisterBtn.className = "flex-1 pb-3 text-center border-b-2 border-transparent font-medium text-sm text-slate-400 hover:text-slate-200 cursor-pointer";
+            authSubmitBtn.textContent = "Log In";
+        }
+    }
+
+    // Retrieve database of accounts
+    function getUsers() {
+        try {
+            return JSON.parse(localStorage.getItem(AUTH_STORE_KEY)) || [];
+        } catch(e) {
+            return [];
+        }
+    }
+
+    function saveUsers(users) {
+        localStorage.setItem(AUTH_STORE_KEY, JSON.stringify(users));
+    }
+
+    // Process local login/signup validations
+    authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = authEmail.value.trim().toLowerCase();
+        const password = authPassword.value;
+        authErrorMessage.classList.add('hidden');
+
+        if (!email || !password) return;
+
+        let users = getUsers();
+
+        if (isRegistering) {
+            const exists = users.find(u => u.email === email);
+            if (exists) {
+                showAuthError("This email is already registered.");
+                return;
+            }
+            const newUser = { email, password };
+            users.push(newUser);
+            saveUsers(users);
+            loginUser(newUser);
+        } else {
+            const user = users.find(u => u.email === email && u.password === password);
+            if (!user) {
+                showAuthError("Invalid credentials provided.");
+                return;
+            }
+            loginUser(user);
+        }
+    });
+
+    function showAuthError(msg) {
+        authErrorMessage.textContent = msg;
+        authErrorMessage.classList.remove('hidden');
+    }
+
+    function loginUser(user) {
+        activeUser = user;
+        localStorage.setItem(ACTIVE_USER_SESSION_KEY, JSON.stringify(user));
+        authModal.classList.add('hidden');
+        appContainer.classList.remove('hidden');
+        
+        userDisplayEmail.textContent = user.email;
+        avatarLetter.textContent = user.email.charAt(0).toUpperCase();
+        
+        // Execute dynamic Workspace session loader
+        window.initChatWorkspace();
+    }
+
+    // Autoload active session parameters
+    function verifySession() {
+        try {
+            const session = localStorage.getItem(ACTIVE_USER_SESSION_KEY);
+            if (session) {
+                loginUser(JSON.parse(session));
+            } else {
+                authModal.classList.remove('hidden');
+                appContainer.classList.add('hidden');
+            }
+        } catch(e) {
+            authModal.classList.remove('hidden');
+        }
+    }
+
+    logoutBtn.addEventListener('click', () => {
+        localStorage.removeItem(ACTIVE_USER_SESSION_KEY);
+        activeUser = null;
+        authModal.classList.remove('hidden');
+        appContainer.classList.add('hidden');
+        authForm.reset();
+    });
+
+    // Check auth on setup
+    window.addEventListener('DOMContentLoaded', verifySession);
+// Link to Part 6 -->
+// CONVERSATIONS PERSISTENCE SYSTEM
+    const SESSIONS_STORE_KEY = 'ai_companion_conversations';
+    let conversations = [];
+    let currentConversationId = null;
+
+    // DOM selectors
+    const chatHistoryList = document.getElementById('chatHistoryList');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const openSidebarBtn = document.getElementById('openSidebarBtn');
+    const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const currentChatTitleDisplay = document.getElementById('currentChatTitleDisplay');
+
+    // Mobile slide overlays
+    openSidebarBtn.addEventListener('click', openMobileSidebar);
+    closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+    function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarOverlay.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        sidebarOverlay.classList.add('hidden');
+    }
+
+    window.initChatWorkspace = function() {
+        if (!activeUser) return;
+        const userScopeKey = `${SESSIONS_STORE_KEY}_${activeUser.email}`;
+        try {
+            conversations = JSON.parse(localStorage.getItem(userScopeKey)) || [];
+        } catch(e) {
+            conversations = [];
+        }
+
+        renderSidebarHistory();
+        if (conversations.length > 0) {
+            loadConversation(conversations[0].id);
+        } else {
+            startNewConversation();
+        }
+    };
+
+    function saveConversationsToDisk() {
+        if (!activeUser) return;
+        const userScopeKey = `${SESSIONS_STORE_KEY}_${activeUser.email}`;
+        localStorage.setItem(userScopeKey, JSON.stringify(conversations));
+    }
+
+    function renderSidebarHistory() {
+        chatHistoryList.innerHTML = '';
+        if (conversations.length === 0) {
+            chatHistoryList.innerHTML = `
+                <div class="text-center py-4 text-xs text-slate-500 font-medium">
+                    No active sessions
+                </div>
+            `;
+            return;
+        }
+
+        conversations.forEach(convo => {
+            const isActive = convo.id === currentConversationId;
+            const container = document.createElement('div');
+            container.className = `group flex items-center justify-between w-full p-2.5 rounded-xl transition text-left cursor-pointer border ${
+                isActive ? 'bg-accentBlue/15 border-accentBlue/30 text-white' : 'bg-slate-900/40 border-transparent hover:bg-slate-800/40 text-slate-300'
+            }`;
+
+            container.addEventListener('click', (e) => {
+                if (e.target.closest('.delete-convo-btn')) return;
+                loadConversation(convo.id);
+                closeMobileSidebar();
+            });
+
+            const chatTextWrapper = document.createElement('div');
+            chatTextWrapper.className = "flex-1 min-w-0 pr-1.5";
+            
+            const titleEl = document.createElement('p');
+            titleEl.className = "text-[11px] font-semibold truncate";
+            titleEl.textContent = convo.title || "Uninitialized Session";
+            
+            const timeEl = document.createElement('p');
+            timeEl.className = "text-[8px] text-slate-500 mt-0.5";
+            timeEl.textContent = new Date(convo.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+            chatTextWrapper.appendChild(titleEl);
+            chatTextWrapper.appendChild(timeEl);
+
+            // 40x40px minimum touch target
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = "delete-convo-btn opacity-100 md:opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 p-2 rounded-lg transition min-w-[40px] min-h-[40px] flex items-center justify-center";
+            deleteBtn.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-1.5 12a2.25 2.25 0 01-2.25 2.25H8.25A2.25 2.25 0 016 20.25l-1.5-12m3 0V5.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125V8.25m-9 0h14.25" />
+                </svg>
+            `;
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteConversation(convo.id);
+            });
+
+            container.appendChild(chatTextWrapper);
+            container.appendChild(deleteBtn);
+            chatHistoryList.appendChild(container);
+        });
+    }
+
+    function startNewConversation() {
+        const id = 'convo_' + Date.now();
+        const newConvo = {
+            id,
+            title: "New Context Session",
+            timestamp: Date.now(),
+            messages: [],
+            codeVersions: []
+        };
+        conversations.unshift(newConvo);
+        saveConversationsToDisk();
+        currentConversationId = id;
+        renderSidebarHistory();
+        loadConversation(id);
+    }
+
+    newChatBtn.addEventListener('click', () => {
+        startNewConversation();
+        closeMobileSidebar();
+    });
+
+    function deleteConversation(id) {
+        conversations = conversations.filter(c => c.id !== id);
+        saveConversationsToDisk();
+        
+        if (currentConversationId === id) {
+            currentConversationId = conversations.length > 0 ? conversations[0].id : null;
+        }
+        
+        if (!currentConversationId) {
+            startNewConversation();
+        } else {
+            renderSidebarHistory();
+            loadConversation(currentConversationId);
+        }
+    }
+
+    clearAllBtn.addEventListener('click', () => {
+        if (confirm("Delete all workspace session history cache?")) {
+            conversations = [];
+            saveConversationsToDisk();
+            startNewConversation();
+        }
+    });
+// Link to Part 7 -->
+// API ACCESS & NETWORK LAYER
+    const DEFAULT_API_KEY = "AQ.Ab8RN6JBv14qdILc3DP9rc8TMs7AZVVMCKFGXxEhQ7Mb-Mmc7Q";
+    const API_MODEL_PATH = "gemini-1.5-flash";
+
+    // Settings Modal DOM binding
+    const openConfigBtn = document.getElementById('openConfigBtn');
+    const closeConfigBtn = document.getElementById('closeConfigBtn');
+    const configModal = document.getElementById('configModal');
+    const customApiKey = document.getElementById('customApiKey');
+
+    openConfigBtn.addEventListener('click', () => {
+        customApiKey.value = localStorage.getItem('custom_gemini_key') || '';
+        configModal.classList.remove('hidden');
+    });
+
+    closeConfigBtn.addEventListener('click', () => {
+        const value = customApiKey.value.trim();
+        if (value) {
+            localStorage.setItem('custom_gemini_key', value);
+        } else {
+            localStorage.removeItem('custom_gemini_key');
+        }
+        configModal.classList.add('hidden');
+    });
+
+    function getActiveApiKey() {
+        return localStorage.getItem('custom_gemini_key') || DEFAULT_API_KEY;
+    }
+
+    const promptForm = document.getElementById('promptForm');
+    const promptInput = document.getElementById('promptInput');
+    const messageFeed = document.getElementById('messageFeed');
+    const emptyState = document.getElementById('emptyState');
+    const sendPromptBtn = document.getElementById('sendPromptBtn');
+
+    // Responsive prompt textarea scaling
+    promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 128) + 'px';
+    });
+
+    function getActiveConvo() {
+        return conversations.find(c => c.id === currentConversationId);
+    }
+
+    function loadConversation(id) {
+        currentConversationId = id;
+        const convo = getActiveConvo();
+        if (!convo) return;
+
+        currentChatTitleDisplay.textContent = convo.title;
+        renderSidebarHistory();
+        renderMessages(convo.messages);
+    }
+
+    function renderMessages(messages) {
+        messageFeed.innerHTML = '';
+        if (messages.length === 0) {
+            emptyState.style.display = 'flex';
+            return;
+        }
+        emptyState.style.display = 'none';
+
+        messages.forEach((msg, idx) => {
+            const isUser = msg.role === 'user';
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} w-full animate-fadeIn`;
+
+            const innerBubble = document.createElement('div');
+            innerBubble.className = `max-w-[92%] md:max-w-[85%] rounded-2xl p-3.5 shadow-sm ${
+                isUser 
+                ? 'bg-accentBlue text-white rounded-br-none text-sm' 
+                : 'bg-idePanel border border-ideBorder text-slate-200 rounded-bl-none text-xs'
+            }`;
+
+            const contentText = msg.parts[0].text;
+            if (isUser) {
+                innerBubble.textContent = contentText;
+            } else {
+                innerBubble.innerHTML = parseMarkdownResponse(contentText, idx);
+            }
+
+            wrapper.appendChild(innerBubble);
+            messageFeed.appendChild(wrapper);
+        });
+
+        // Safe mobile-view alignment scroll
+        setTimeout(() => {
+            messageFeed.scrollTo({ top: messageFeed.scrollHeight, behavior: 'smooth' });
+        }, 50);
+    }
+
+    function parseMarkdownResponse(text, msgIdx) {
+        let html = text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+        const blockRegex = /```(\w*)\n([\s\S]*?)```/g;
+        let match;
+        let processedText = html;
+
+        while ((match = blockRegex.exec(html)) !== null) {
+            const originalBlock = match[0];
+            const language = match[1] || "code";
+            const codeContent = match[2].trim();
+
+            const uniqueBlockId = `code_${msgIdx}_${Math.random().toString(36).substr(2, 5)}`;
+            
+            const replacementHtml = `
+                <div class="my-3 border border-ideBorder rounded-xl bg-slate-900 overflow-hidden md-code-container" id="container_${uniqueBlockId}">
+                    <div class="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/80 border-b border-ideBorder text-[10px]">
+                        <span class="text-slate-400 font-semibold uppercase tracking-wide font-mono">${language}</span>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="window.copyCodeToClipboard('${uniqueBlockId}')" class="text-slate-400 hover:text-white transition px-2 py-1 bg-slate-700/40 rounded min-h-[32px] cursor-pointer">Copy</button>
+                            <button id="toggle_${uniqueBlockId}" onclick="window.toggleTimeTravel('${uniqueBlockId}', \`${encodeURIComponent(codeContent)}\`)" class="hidden text-slate-400 hover:text-accentGreen transition px-2 py-1 bg-slate-700/40 rounded min-h-[32px] cursor-pointer">View Changes</button>
+                        </div>
+                    </div>
+                    <pre class="p-3 overflow-x-auto text-xs text-slate-300 font-mono scrollbar-thin"><code id="${uniqueBlockId}">${codeContent}</code></pre>
+                    <div id="diff_panel_${uniqueBlockId}" class="hidden border-t border-ideBorder bg-slate-950/70 p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[9px] text-accentGreen font-semibold tracking-wide uppercase">Time-Travel Diff Tracker</span>
+                            <button onclick="window.restoreCodeVersion('${uniqueBlockId}')" class="bg-accentBlue/20 hover:bg-accentBlue/40 text-accentBlue hover:text-white text-[10px] py-1 px-2.5 rounded transition font-medium cursor-pointer">Restore Version</button>
+                        </div>
+                        <div class="text-[10px] font-mono leading-relaxed space-y-0.5 max-h-48 overflow-y-auto" id="diff_target_${uniqueBlockId}"></div>
+                    </div>
+                </div>
+            `;
+            processedText = processedText.replace(originalBlock, replacementHtml);
+        }
+
+        processedText = processedText
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="md-bold">$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em class="md-italic">$1</em>')
+            .replace(/^\s*-\s+(.*?)$/gm, '<li class="md-list-item">$1</li>')
+            .replace(/\n\n/g, '<p class="md-para"></p>');
+
+        return processedText;
+    }
+
+    window.copyCodeToClipboard = function(blockId) {
+        const codeText = document.getElementById(blockId).textContent;
+        navigator.clipboard.writeText(codeText).then(() => {
+            alert("Code saved to clipboard.");
+        }).catch(() => {
+            alert("Clipboard write blocked.");
+        });
+    };
+// Link to Part 8 -->
+// DYNAMIC FILE SYSTEMS & COMPARISON ENGINE
+    const attachFileBtn = document.getElementById('attachFileBtn');
+    const hiddenFileInput = document.getElementById('hiddenFileInput');
+    const fileContextPreview = document.getElementById('fileContextPreview');
+    const fileNamePreview = document.getElementById('fileNamePreview');
+    const removeFileBtn = document.getElementById('removeFileBtn');
+
+    let attachedFileContent = null;
+    let attachedFileName = "";
+
+    attachFileBtn.addEventListener('click', () => hiddenFileInput.click());
+
+    hiddenFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            attachedFileContent = event.target.result;
+            attachedFileName = file.name;
+            fileNamePreview.textContent = file.name;
+            fileContextPreview.classList.remove('hidden');
+        };
+        reader.readAsText(file);
+    });
+
+    removeFileBtn.addEventListener('click', () => clearAttachedFile());
+
+    function clearAttachedFile() {
+        attachedFileContent = null;
+        attachedFileName = "";
+        hiddenFileInput.value = "";
+        fileContextPreview.classList.add('hidden');
+    }
+
+    // MAIN FORM DISPATCH EXECUTION
+    promptForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const userInput = promptInput.value.trim();
+        if (!userInput) return;
+
+        const convo = getActiveConvo();
+        if (!convo) return;
+
+        promptInput.value = '';
+        promptInput.style.height = 'auto';
+
+        let finalPromptText = userInput;
+
+        if (attachedFileContent) {
+            finalPromptText = `[FILE CONTEXT ATTACHED: ${attachedFileName}]\n\`\`\`\n${attachedFileContent}\n\`\`\`\n\nQuestion:\n${userInput}`;
+            clearAttachedFile();
+        }
+
+        convo.messages.push({
+            role: "user",
+            parts: [{ text: finalPromptText }]
+        });
+
+        if (convo.messages.length === 1) {
+            convo.title = userInput.substring(0, 32) + (userInput.length > 32 ? "..." : "");
+            currentChatTitleDisplay.textContent = convo.title;
+        }
+
+        convo.timestamp = Date.now();
+        renderMessages(convo.messages);
+        saveConversationsToDisk();
+
+        sendPromptBtn.disabled = true;
+        sendPromptBtn.classList.add('opacity-40');
+
+        try {
+            const responseText = await queryGeminiAPI(convo.messages);
+            
+            convo.messages.push({
+                role: "model",
+                parts: [{ text: responseText }]
+            });
+
+            parseAndRecordCodeVersions(responseText, convo);
+            saveConversationsToDisk();
+            renderMessages(convo.messages);
+            renderSidebarHistory();
+        } catch(err) {
+            // WEBVIEW PATH SECURITY FALLBACK ADVICE
+            let errorDetails = "🚨 API Network Failure: Connection rejected. Verify your internet connection.";
+            
+            if (window.location.protocol.startsWith('file') || window.location.protocol.startsWith('content')) {
+                errorDetails = `
+                    <div class="space-y-2">
+                        <p class="font-bold text-rose-400">🚨 WebView CORS Security Block Detected</p>
+                        <p class="text-slate-300 leading-relaxed">You opened this HTML file locally via <strong>${window.location.protocol}</strong> (likely inside a file manager like ZArchiver).</p>
+                        <p class="text-slate-300 leading-relaxed">Android security rules block outgoing network calls from local files due to cross-origin origin (CORS) rules.</p>
+                        <div class="bg-slate-900 p-2.5 rounded border border-ideBorder font-semibold space-y-1 mt-1 text-slate-200">
+                            <p>💡 How to fix:</p>
+                            <p>• Host this file online (e.g., GitHub Pages, Netlify, or Vercel).</p>
+                            <p>• Or use a local web server (Termux or local host tools on Android).</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                errorDetails += `<br><span class="text-slate-400 font-mono text-[10px] mt-2 block">System Log: ${err.message}</span>`;
+            }
+
+            convo.messages.push({
+                role: "model",
+                parts: [{ text: errorDetails }]
+            });
+            renderMessages(convo.messages);
+        } finally {
+            sendPromptBtn.disabled = false;
+            sendPromptBtn.classList.remove('opacity-40');
+        }
+    });
+
+    async function queryGeminiAPI(historyMessages) {
+        const formattedContents = historyMessages.map(msg => ({
+            role: msg.role,
+            parts: [{ text: msg.parts[0].text }]
+        }));
+
+        const activeKey = getActiveApiKey();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${API_MODEL_PATH}:generateContent?key=${activeKey}`;
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: formattedContents })
+        });
+
+        if (!response.ok) throw new Error(`HTTP Status Code ${response.status}`);
+        const data = await response.json();
+        return data.candidates[0].content.parts[0].text;
+    }
+
+    function parseAndRecordCodeVersions(text, convo) {
+        const blockRegex = /```\w*\n([\s\S]*?)```/g;
+        let match;
+        while ((match = blockRegex.exec(text)) !== null) {
+            const rawCode = match[1].trim();
+            convo.codeVersions.push({
+                timestamp: Date.now(),
+                code: rawCode
+            });
+        }
+    }
+
+    window.toggleTimeTravel = function(blockId, encodedCurrentCode) {
+        const diffPanel = document.getElementById(`diff_panel_${blockId}`);
+        const diffTarget = document.getElementById(`diff_target_${blockId}`);
+        
+        if (!diffPanel.classList.contains('hidden')) {
+            diffPanel.classList.add('hidden');
+            return;
+        }
+
+        const convo = getActiveConvo();
+        if (!convo || convo.codeVersions.length < 2) return;
+
+        const currentCode = decodeURIComponent(encodedCurrentCode);
+        
+        let previousCode = "";
+        const currentIndex = convo.codeVersions.findIndex(cv => cv.code === currentCode);
+        if (currentIndex > 0) {
+            previousCode = convo.codeVersions[currentIndex - 1].code;
+        } else {
+            previousCode = convo.codeVersions[0].code;
+        }
+
+        const diffHtml = computeInlineDiff(previousCode, currentCode);
+        diffTarget.innerHTML = diffHtml;
+        diffPanel.classList.remove('hidden');
+    };
+
+    function computeInlineDiff(oldStr, newStr) {
+        const oldLines = oldStr.split('\n');
+        const newLines = newStr.split('\n');
+        let diffHtml = [];
+        let i = 0, j = 0;
+
+        while (i < oldLines.length || j < newLines.length) {
+            if (i < oldLines.length && j < newLines.length) {
+                if (oldLines[i] === newLines[j]) {
+                    diffHtml.push(`<div class="text-slate-500 pl-4 py-0.5">${escapeHtml(oldLines[i])}</div>`);
+                    i++; j++;
+                } else {
+                    diffHtml.push(`<div class="diff-removed text-rose-300 pl-4 py-0.5">- ${escapeHtml(oldLines[i])}</div>`);
+                    diffHtml.push(`<div class="diff-added text-emerald-300 pl-4 py-0.5">+ ${escapeHtml(newLines[j])}</div>`);
+                    i++; j++;
+                }
+            } else if (i < oldLines.length) {
+                diffHtml.push(`<div class="diff-removed text-rose-300 pl-4 py-0.5">- ${escapeHtml(oldLines[i])}</div>`);
+                i++;
+            } else if (j < newLines.length) {
+                diffHtml.push(`<div class="diff-added text-emerald-300 pl-4 py-0.5">+ ${escapeHtml(newLines[j])}</div>`);
+                j++;
+            }
+        }
+        return diffHtml.join('');
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    window.restoreCodeVersion = function(blockId) {
+        const codeValue = document.getElementById(blockId).textContent;
+        promptInput.value = `// Restored Version Context\n\`\`\`\n${codeValue}\n\`\`\`\n\nModify or refactor this code snippet:`;
+        promptInput.style.height = '112px';
+        promptInput.focus();
+    };
+
+    // Auto display View Changes toggles
+    setInterval(() => {
+        const convo = getActiveConvo();
+        if (!convo) return;
+        
+        if (convo.codeVersions && convo.codeVersions.length >= 2) {
+            convo.messages.forEach((msg, idx) => {
+                const blocks = document.querySelectorAll(`[id^="toggle_code_${idx}"]`);
+                blocks.forEach(btn => btn.classList.remove('hidden'));
+            });
+        }
+    }, 1500);
+
+})();
+</script>
+</body>
+</html>
